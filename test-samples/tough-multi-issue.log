@@ -1,0 +1,57 @@
+2026-07-14T02:11:03.104Z [gateway] Starting API gateway on port 8080...
+2026-07-14T02:11:03.221Z [gateway] Loaded 14 upstream routes
+2026-07-14T02:11:03.340Z [gateway] Connected to service registry
+2026-07-14T02:11:04.010Z [auth-service] Booting auth-service v2.4.1
+2026-07-14T02:11:04.115Z [auth-service] Loading JWT signing keys from vault
+2026-07-14T02:11:04.220Z [auth-service] Listening on 0.0.0.0:4001
+2026-07-14T02:11:05.001Z [billing-service] Booting billing-service v1.9.0
+2026-07-14T02:11:05.150Z [billing-service] Connecting to postgres primary...
+2026-07-14T02:11:05.400Z [billing-service] Error: connect ECONNREFUSED 10.0.4.12:5432
+2026-07-14T02:11:05.401Z [billing-service] Retrying connection in 2000ms (attempt 1/5)
+2026-07-14T02:11:06.900Z [gateway] GET /api/health 200 3ms
+2026-07-14T02:11:07.410Z [billing-service] Error: connect ECONNREFUSED 10.0.4.12:5432
+2026-07-14T02:11:07.411Z [billing-service] Retrying connection in 4000ms (attempt 2/5)
+2026-07-14T02:11:08.002Z [worker-queue] Consuming from queue "invoices" (12 messages pending)
+2026-07-14T02:11:08.560Z [worker-queue] Processed message inv-88213 in 240ms
+2026-07-14T02:11:09.012Z [nginx] 200 GET /static/app.js — 4ms
+2026-07-14T02:11:10.077Z [image-resizer] Received job resize-9931 (2400x1600 -> 400x400)
+2026-07-14T02:11:11.200Z [image-resizer] Processing frame buffer, allocating 480MB
+2026-07-14T02:11:12.980Z [image-resizer] Processing frame buffer, allocating 512MB
+2026-07-14T02:11:13.400Z [image-resizer] WARN high memory usage detected: 91% of container limit
+2026-07-14T02:11:13.900Z [image-resizer] Error: container image-resizer-7f9c killed, OOMKilled — out of memory
+2026-07-14T02:11:13.905Z [k8s] Pod image-resizer-7f9c-x4k2p transitioned to Failed
+2026-07-14T02:11:14.000Z [k8s] Error: pod image-resizer-7f9c-x4k2p CrashLoopBackOff, back-off restarting failed container
+2026-07-14T02:11:14.500Z [gateway] GET /api/orders 200 18ms
+2026-07-14T02:11:15.001Z [billing-service] Error: connect ECONNREFUSED 10.0.4.12:5432
+2026-07-14T02:11:15.002Z [billing-service] Retrying connection in 8000ms (attempt 3/5)
+2026-07-14T02:11:15.700Z [audit-logger] Writing audit batch (240 events) to disk
+2026-07-14T02:11:16.100Z [audit-logger] Error: ENOSPC, no space left on device while flushing /var/log/audit/current.log
+2026-07-14T02:11:16.101Z [audit-logger] Dropping 240 audit events, buffer full
+2026-07-14T02:11:16.900Z [gateway] GET /api/health 200 2ms
+2026-07-14T02:11:17.330Z [deploy-agent] Applying config sync for release r-4471
+2026-07-14T02:11:17.500Z [deploy-agent] Error: EACCES permission denied opening /etc/app/secrets.env
+2026-07-14T02:11:17.501Z [deploy-agent] Config sync aborted for release r-4471
+2026-07-14T02:11:18.010Z [nginx] 200 GET /api/health — 1ms
+2026-07-14T02:11:18.600Z [nginx] Error: nginx upstream timed out, 502 Bad Gateway for /api/billing/invoice
+2026-07-14T02:11:19.200Z [payments-worker] Starting payments-worker on port 4500
+2026-07-14T02:11:19.310Z [payments-worker] Error: listen EADDRINUSE: address already in use :::4500
+2026-07-14T02:11:19.311Z [payments-worker] Process exiting with code 1
+2026-07-14T02:11:20.001Z [gateway] GET /api/health 200 2ms
+2026-07-14T02:11:21.410Z [billing-service] Error: connect ECONNREFUSED 10.0.4.12:5432
+2026-07-14T02:11:21.411Z [billing-service] Retrying connection in 16000ms (attempt 4/5)
+2026-07-14T02:11:22.000Z [worker-queue] Processed message inv-88214 in 190ms
+2026-07-14T02:11:23.010Z [nginx] 200 GET /static/logo.png — 2ms
+2026-07-14T02:11:24.900Z [gateway] GET /api/orders 200 15ms
+2026-07-14T02:11:25.300Z [notifications] Sending push batch (54 devices)
+2026-07-14T02:11:26.010Z [notifications] WARN retrying 3 failed deliveries
+2026-07-14T02:11:27.500Z [gateway] GET /api/health 200 2ms
+2026-07-14T02:11:29.410Z [billing-service] Error: connect ECONNREFUSED 10.0.4.12:5432
+2026-07-14T02:11:29.411Z [billing-service] All 5 connection attempts to postgres exhausted, entering degraded mode
+2026-07-14T02:11:30.010Z [gateway] GET /api/health 200 2ms
+2026-07-14T02:11:31.200Z [worker-queue] Consuming from queue "invoices" (11 messages pending)
+2026-07-14T02:11:32.010Z [nginx] 200 GET /static/app.js — 3ms
+2026-07-14T02:11:33.400Z [k8s] Pod image-resizer-7f9c-x4k2p transitioned to Failed
+2026-07-14T02:11:33.500Z [k8s] Error: pod image-resizer-7f9c-x4k2p CrashLoopBackOff, back-off restarting failed container
+2026-07-14T02:11:34.010Z [gateway] GET /api/health 200 2ms
+2026-07-14T02:11:35.900Z [audit-logger] Error: ENOSPC, no space left on device while flushing /var/log/audit/current.log
+2026-07-14T02:11:36.010Z [nginx] 200 GET /api/health — 2ms

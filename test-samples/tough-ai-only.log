@@ -1,0 +1,56 @@
+2026-07-14T09:02:11.001Z [checkout-svc] Booting checkout-svc build a91c4de
+2026-07-14T09:02:11.120Z [checkout-svc] Feature flags loaded: {"newTaxEngine":true,"loyaltyV2":true}
+2026-07-14T09:02:11.240Z [checkout-svc] Warming pricing cache (14,203 SKUs)
+2026-07-14T09:02:12.010Z [checkout-svc] Pricing cache warm in 770ms
+2026-07-14T09:02:12.500Z [checkout-svc] Listening on 0.0.0.0:6200
+2026-07-14T09:02:14.100Z [checkout-svc] GET /cart/8823/summary 200 21ms
+2026-07-14T09:02:15.400Z [checkout-svc] POST /cart/8823/apply-promo 200 34ms
+2026-07-14T09:02:16.700Z [checkout-svc] applying loyalty tier "gold" discount stack for cart 8823
+2026-07-14T09:02:16.900Z [checkout-svc] loyalty discount stack resolved: [ "gold-5pct", "seasonal-10pct" ]
+2026-07-14T09:02:17.050Z [checkout-svc] recomputing cart total with 2 stacked discounts
+2026-07-14T09:02:17.200Z [checkout-svc] TaxEngineV2: resolving nexus for region "EU-DE"
+2026-07-14T09:02:17.350Z [checkout-svc] TaxEngineV2: nexus resolved, rate table v14 selected
+2026-07-14T09:02:17.500Z [checkout-svc] cart 8823 subtotal=142.50 discount=-21.38 taxable_base=121.12
+2026-07-14T09:02:17.650Z [checkout-svc] applying discount stack order: promo-first then loyalty
+2026-07-14T09:02:17.800Z [checkout-svc] recomputing cart total with 2 stacked discounts
+2026-07-14T09:02:17.950Z [checkout-svc] cart 8823 subtotal=142.50 discount=-24.91 taxable_base=117.59
+2026-07-14T09:02:18.100Z [checkout-svc] discount order conflict detected, falling back to legacy stacking resolver
+2026-07-14T09:02:18.300Z [checkout-svc] legacy stacking resolver produced discount=-21.38
+2026-07-14T09:02:18.450Z [checkout-svc] final cart total mismatch: engineA=121.12 engineB=117.59 delta=3.53
+2026-07-14T09:02:18.470Z [checkout-svc] Error: dual-engine tax computation diverged beyond acceptable variance for cart 8823
+2026-07-14T09:02:18.600Z [checkout-svc] proceeding with engineA total (feature flag newTaxEngine=true)
+2026-07-14T09:02:19.900Z [checkout-svc] POST /cart/8823/checkout 200 88ms
+2026-07-14T09:02:21.100Z [checkout-svc] GET /cart/9014/summary 200 19ms
+2026-07-14T09:02:22.400Z [checkout-svc] POST /cart/9014/apply-promo 200 30ms
+2026-07-14T09:02:23.700Z [checkout-svc] applying loyalty tier "platinum" discount stack for cart 9014
+2026-07-14T09:02:23.900Z [checkout-svc] loyalty discount stack resolved: [ "platinum-8pct", "seasonal-10pct", "referral-3pct" ]
+2026-07-14T09:02:24.100Z [checkout-svc] recomputing cart total with 3 stacked discounts
+2026-07-14T09:02:24.300Z [checkout-svc] cart 9014 subtotal=310.00 discount=-63.86 taxable_base=246.14
+2026-07-14T09:02:24.500Z [checkout-svc] discount order conflict detected, falling back to legacy stacking resolver
+2026-07-14T09:02:24.700Z [checkout-svc] legacy stacking resolver produced discount=-58.29
+2026-07-14T09:02:24.850Z [checkout-svc] final cart total mismatch: engineA=246.14 engineB=251.71 delta=5.57
+2026-07-14T09:02:25.000Z [checkout-svc] proceeding with engineA total (feature flag newTaxEngine=true)
+2026-07-14T09:02:26.200Z [checkout-svc] POST /cart/9014/checkout 200 91ms
+2026-07-14T09:02:27.400Z [checkout-svc] GET /cart/9102/summary 200 20ms
+2026-07-14T09:02:28.600Z [checkout-svc] POST /cart/9102/apply-promo 200 29ms
+2026-07-14T09:02:29.900Z [checkout-svc] applying loyalty tier "gold" discount stack for cart 9102
+2026-07-14T09:02:30.100Z [checkout-svc] loyalty discount stack resolved: [ "gold-5pct" ]
+2026-07-14T09:02:30.300Z [checkout-svc] recomputing cart total with 1 stacked discounts
+2026-07-14T09:02:30.500Z [checkout-svc] cart 9102 subtotal=64.00 discount=-3.20 taxable_base=60.80
+2026-07-14T09:02:31.700Z [checkout-svc] POST /cart/9102/checkout 200 40ms
+2026-07-14T09:02:33.000Z [checkout-svc] GET /cart/9188/summary 200 18ms
+2026-07-14T09:02:34.200Z [checkout-svc] POST /cart/9188/apply-promo 200 27ms
+2026-07-14T09:02:35.400Z [checkout-svc] applying loyalty tier "platinum" discount stack for cart 9188
+2026-07-14T09:02:35.600Z [checkout-svc] loyalty discount stack resolved: [ "platinum-8pct", "seasonal-10pct" ]
+2026-07-14T09:02:35.800Z [checkout-svc] recomputing cart total with 2 stacked discounts
+2026-07-14T09:02:36.000Z [checkout-svc] cart 9188 subtotal=205.00 discount=-36.90 taxable_base=168.10
+2026-07-14T09:02:36.200Z [checkout-svc] discount order conflict detected, falling back to legacy stacking resolver
+2026-07-14T09:02:36.400Z [checkout-svc] legacy stacking resolver produced discount=-33.62
+2026-07-14T09:02:36.550Z [checkout-svc] final cart total mismatch: engineA=168.10 engineB=171.38 delta=3.28
+2026-07-14T09:02:36.700Z [checkout-svc] proceeding with engineA total (feature flag newTaxEngine=true)
+2026-07-14T09:02:38.000Z [checkout-svc] POST /cart/9188/checkout 200 85ms
+2026-07-14T09:02:40.000Z [checkout-svc] hourly reconciliation job starting
+2026-07-14T09:02:40.500Z [checkout-svc] reconciliation: 4 carts checked, 3 had engineA/engineB discount mismatch
+2026-07-14T09:02:40.700Z [checkout-svc] reconciliation: cumulative undercharge this hour = $12.38
+2026-07-14T09:02:40.750Z [checkout-svc] Error: discount reconciliation exceeded tolerance threshold for cart 9188 (delta=3.28 above max 1.00)
+2026-07-14T09:02:40.900Z [checkout-svc] reconciliation job complete, report queued for finance-sync

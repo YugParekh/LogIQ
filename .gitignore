@@ -13,6 +13,7 @@ frontend/build/
 # Logs
 *.log
 npm-debug.log*
+!test-samples/*.log
 
 # OS files
 .DS_Store
