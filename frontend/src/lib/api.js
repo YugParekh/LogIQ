@@ -1,4 +1,8 @@
-const BASE = '/api';
+// In dev, Vite proxies /api to the local backend (see vite.config.js).
+// In production (e.g. frontend on Vercel, backend on Render), set VITE_API_URL
+// to the deployed backend's origin, e.g. https://logiq-backend.onrender.com
+const API_ORIGIN = import.meta.env.VITE_API_URL || '';
+const BASE = `${API_ORIGIN}/api`;
 
 async function request(url, options = {}) {
   const res = await fetch(`${BASE}${url}`, {
