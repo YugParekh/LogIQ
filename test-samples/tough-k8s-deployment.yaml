@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: checkout-svc
+  labels:
+    app: checkout-svc
+    tier: backend
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: checkout-svc
+  template:
+    metadata:
+      labels:
+        app: checkout-svc
+    spec:
+      containers:
+        - name: checkout-svc
+          image: registry.internal.example.com/checkout-svc:latest
+          ports:
+            - containerPort: 6200
+          env:
+            - name: DB_HOST
+              value: "postgres-primary.internal"
+            - name: DB_PASSWORD
+              value: "hunter2-supersecret"
+            - name: TAX_ENGINE_MODE
+              value: "dual-write"
+        - name: log-shipper
+          image: fluent/fluent-bit:1.9
+          volumeMounts:
+            - name: varlog
+              mountPath: /var/log
+      volumes:
+        - name: varlog
+          hostPath:
+            path: /var/log

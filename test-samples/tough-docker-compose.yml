@@ -1,0 +1,47 @@
+version: "2.1"
+
+services:
+  gateway:
+    image: mycorp/gateway:latest
+    ports:
+      - 8080:8080
+    depends_on:
+      - auth
+      - billing
+
+  auth:
+    image: mycorp/auth-service:latest
+    ports:
+      - 4001:4001
+    environment:
+      - JWT_SECRET=change-me-in-prod
+
+  billing:
+    image: mycorp/billing-service:latest
+    ports:
+      - 5432:5432
+    depends_on:
+      - postgres
+
+  postgres:
+    image: postgres:14
+    ports:
+      - 5432:5432
+    environment:
+      - POSTGRES_PASSWORD=postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7
+    ports:
+      - 6379:6379
+
+  worker:
+    image: mycorp/worker-queue:latest
+    depends_on:
+      - redis
+      - postgres
+
+volumes:
+  pgdata:

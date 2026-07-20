@@ -4,6 +4,7 @@ const {
   ERROR_PATTERNS,
   WARNING_PATTERNS,
   NOISE_PATTERNS,
+  DEVOPS_RULES,
 } = require('../utils/patterns');
 
 /**
@@ -110,6 +111,14 @@ function categorizeLine(line) {
   }
   for (const pat of WARNING_PATTERNS) {
     if (pat.test(line)) return 'warning';
+  }
+  // A line can carry a strong, specific DevOps signal (ECONNREFUSED,
+  // OOMKilled, CrashLoopBackOff, EADDRINUSE, etc.) without containing a
+  // generic word like "error" or "failed". Without this check those lines
+  // are dropped as noise before the rule engine ever gets to see them.
+  for (const rule of DEVOPS_RULES) {
+    const re = new RegExp(rule.pattern.source, rule.pattern.flags);
+    if (re.test(line)) return 'error';
   }
   return 'other';
 }

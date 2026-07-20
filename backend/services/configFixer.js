@@ -2,19 +2,27 @@
 
 // ── Dockerfile Fixer ──────────────────────────────────────────────────────────
 
+// Secret-ish variable names and known credential value shapes. Used to catch
+// hardcoded secrets baked into ARG/ENV defaults or RUN commands — these are
+// permanently visible in image history even if a later layer removes them.
+const SECRET_NAME_PATTERN = /(TOKEN|SECRET|PASSWORD|PASS|API_KEY|APIKEY|ACCESS_KEY|PRIVATE_KEY|AUTH)/i;
+const SECRET_VALUE_PATTERN = /(npm_[A-Za-z0-9]{20,}|gh[ps]_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}|AKIA[A-Z0-9]{16}|AIza[A-Za-z0-9_-]{30,}|xox[baprs]-[A-Za-z0-9-]{10,})/;
+
 function fixDockerfile(content) {
   const lines = content.split(/\r?\n/);
   const issues = [];
   const suggestions = [];
-  const correctedLines = [...lines];
 
   let hasFrom = false;
   let hasWorkdir = false;
   let hasCopyBeforeDeps = false;
-  let firstCopyIndex = -1;
+  let firstCopyAllIndex = -1;
   let firstRunNpmIndex = -1;
   let usesLatestTag = false;
   let hasNodeModulesCopy = false;
+  let hasUser = false;
+  let userIsRoot = false;
+  const secretFindings = [];
 
   lines.forEach((line, idx) => {
     const trimmed = line.trim();
@@ -49,7 +57,9 @@ function fixDockerfile(content) {
 
     // Track COPY and RUN npm/yarn install order
     if (/^COPY\s+/i.test(trimmed)) {
-      if (firstCopyIndex === -1) firstCopyIndex = idx;
+      if (/^COPY\s+\.\s+\./i.test(trimmed) && firstCopyAllIndex === -1) {
+        firstCopyAllIndex = idx;
+      }
       if (/node_modules/i.test(trimmed)) {
         hasNodeModulesCopy = true;
       }
@@ -59,16 +69,40 @@ function fixDockerfile(content) {
       if (firstRunNpmIndex === -1) firstRunNpmIndex = idx;
     }
 
-    // Check for COPY . . before npm install (bad layer caching)
-    if (/^COPY\s+\.\s+\./i.test(trimmed) && firstRunNpmIndex === -1) {
-      hasCopyBeforeDeps = true;
-      issues.push({
-        line: idx + 1,
-        severity: 'warning',
-        message: 'COPY . . before installing dependencies breaks Docker layer caching. Copy package.json first, install deps, then copy app code.',
-      });
+    // Track USER instruction
+    if (/^USER\s+/i.test(trimmed)) {
+      hasUser = true;
+      if (/^USER\s+root\s*$/i.test(trimmed)) userIsRoot = true;
+    }
+
+    // Detect hardcoded secrets in ARG/ENV defaults
+    const argEnvMatch = trimmed.match(/^(?:ARG|ENV)\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+)$/i);
+    if (argEnvMatch) {
+      const [, varName, rawValue] = argEnvMatch;
+      const value = rawValue.trim().replace(/^["']|["']$/g, '');
+      if (value && (SECRET_NAME_PATTERN.test(varName) || SECRET_VALUE_PATTERN.test(value))) {
+        secretFindings.push({ line: idx + 1, varName, value });
+      }
+    }
+    // Detect secret-shaped literals dropped directly into a RUN command
+    if (/^RUN\s+/i.test(trimmed) && SECRET_VALUE_PATTERN.test(trimmed)) {
+      const match = trimmed.match(SECRET_VALUE_PATTERN);
+      if (match) secretFindings.push({ line: idx + 1, varName: null, value: match[0] });
     }
   });
+
+  // COPY . . before installing deps (bad layer caching)
+  hasCopyBeforeDeps = firstCopyAllIndex !== -1 && (firstRunNpmIndex === -1 || firstCopyAllIndex < firstRunNpmIndex);
+  if (hasCopyBeforeDeps) {
+    issues.push({
+      line: firstCopyAllIndex + 1,
+      severity: 'warning',
+      message: 'COPY . . before installing dependencies breaks Docker layer caching. Copy package.json first, install deps, then copy app code.',
+    });
+  }
+
+  // ── Build the corrected Dockerfile ──────────────────────────────────────────
+  let corrected = [...lines];
 
   // Missing FROM
   if (!hasFrom) {
@@ -77,7 +111,7 @@ function fixDockerfile(content) {
       severity: 'error',
       message: 'Dockerfile is missing a FROM instruction. Every Dockerfile must begin with FROM.',
     });
-    correctedLines.unshift('FROM node:18-alpine');
+    corrected.unshift('FROM node:18-alpine');
     suggestions.push('Added FROM node:18-alpine as the base image.');
   }
 
@@ -88,21 +122,42 @@ function fixDockerfile(content) {
       severity: 'warning',
       message: 'No WORKDIR set. Commands will run in the root filesystem.',
     });
-    // Insert WORKDIR after FROM
-    const fromIdx = correctedLines.findIndex((l) => /^FROM\s+/i.test(l.trim()));
+    const fromIdx = corrected.findIndex((l) => /^FROM\s+/i.test(l.trim()));
     if (fromIdx !== -1) {
-      correctedLines.splice(fromIdx + 1, 0, 'WORKDIR /app');
+      corrected.splice(fromIdx + 1, 0, 'WORKDIR /app');
     } else {
-      correctedLines.unshift('WORKDIR /app');
+      corrected.unshift('WORKDIR /app');
     }
     suggestions.push('Added WORKDIR /app for a clean working directory.');
   }
 
-  // Fix COPY order for better caching
+  // Actually pin the tag when it's a bare/`:latest` `node` image (the one case
+  // this tool can safely guess a good replacement for without more context).
+  if (usesLatestTag) {
+    const fromIdx = corrected.findIndex((l) => /^FROM\s+node(:latest)?\s*$/i.test(l.trim()));
+    if (fromIdx !== -1) {
+      corrected[fromIdx] = 'FROM node:18-alpine';
+      suggestions.push(`Line ${fromIdx + 1}: pinned to FROM node:18-alpine.`);
+    }
+  }
+
+  // Actually reorder COPY/RUN for correct layer caching, instead of only
+  // suggesting it in text.
   if (hasCopyBeforeDeps) {
-    suggestions.push(
-      'Recommended order: COPY package*.json ./ -> RUN npm install -> COPY . . (for better layer caching).'
-    );
+    const copyAllIdx = corrected.findIndex((l) => /^COPY\s+\.\s+\./i.test(l.trim()));
+    if (copyAllIdx !== -1) {
+      corrected.splice(copyAllIdx, 1);
+      const runNpmIdx = corrected.findIndex((l) =>
+        /^RUN\s+.*(npm\s+install|yarn\s+install|npm\s+ci|yarn\s+--frozen-lockfile)/i.test(l.trim())
+      );
+      if (runNpmIdx !== -1) {
+        corrected.splice(runNpmIdx, 0, 'COPY package*.json ./');
+        corrected.splice(runNpmIdx + 2, 0, 'COPY . .');
+      } else {
+        corrected.splice(copyAllIdx, 0, 'COPY package*.json ./', 'RUN npm install', 'COPY . .');
+      }
+      suggestions.push('Reordered to COPY package*.json -> RUN npm install -> COPY . . so dependency layers stay cached across builds.');
+    }
   }
 
   // Multi-stage build suggestion
@@ -110,6 +165,59 @@ function fixDockerfile(content) {
     suggestions.push(
       'Consider using a multi-stage build to avoid copying node_modules from the host.'
     );
+  }
+
+  // Redact hardcoded secrets and flag them as critical
+  if (secretFindings.length > 0) {
+    for (const finding of secretFindings) {
+      issues.push({
+        line: finding.line,
+        severity: 'critical',
+        message: `Hardcoded secret detected${finding.varName ? ` in ${finding.varName}` : ''}. Values baked into ARG/ENV defaults or RUN commands are permanently visible in the image history and layer cache, even if a later layer deletes them.`,
+      });
+    }
+    const secretValues = [...new Set(secretFindings.map((f) => f.value).filter(Boolean))];
+    corrected = corrected.map((l) => {
+      let out = l;
+      for (const val of secretValues) {
+        out = out.split(val).join('<REDACTED>');
+      }
+      return out;
+    });
+    suggestions.push('Remove hardcoded secrets from the Dockerfile. Use BuildKit build secrets (--mount=type=secret) or inject credentials at runtime via your CI/CD secret store instead of ARG/ENV defaults.');
+  }
+
+  // Fix overly permissive chmod
+  corrected = corrected.map((l) => {
+    if (/chmod\s+(-R\s+)?777/i.test(l)) {
+      issues.push({
+        line: 0,
+        severity: 'high',
+        message: 'chmod 777 grants world read/write/execute access. Use the least-permissive mode that still works (e.g. 755).',
+      });
+      return l.replace(/777/g, '755');
+    }
+    return l;
+  });
+
+  // Fix root user
+  if (userIsRoot || !hasUser) {
+    issues.push({
+      line: 0,
+      severity: 'high',
+      message: hasUser
+        ? 'Explicit USER root runs the container as root, widening the blast radius of any compromise.'
+        : 'No USER instruction — the container runs as root by default.',
+    });
+    suggestions.push('Create and switch to a non-root user before the final CMD/ENTRYPOINT.');
+    corrected = corrected.filter((l) => !/^\s*USER\s+root\s*$/i.test(l));
+    const entrypointIdx = corrected.findIndex((l) => /^(ENTRYPOINT|CMD)\s+/i.test(l.trim()));
+    const userLines = ['RUN addgroup -S appgroup && adduser -S appuser -G appgroup', 'USER appuser'];
+    if (entrypointIdx !== -1) {
+      corrected.splice(entrypointIdx, 0, ...userLines);
+    } else {
+      corrected.push(...userLines);
+    }
   }
 
   // Check for RUN with shell form issues (multiple RUN where one would do)
@@ -125,7 +233,7 @@ function fixDockerfile(content) {
 
   return {
     original: content,
-    corrected: correctedLines.join('\n'),
+    corrected: corrected.join('\n'),
     issues,
     suggestions,
   };
