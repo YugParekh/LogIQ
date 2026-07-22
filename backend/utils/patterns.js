@@ -67,7 +67,11 @@ const NOISE_PATTERNS = [
 const DEVOPS_RULES = [
   {
     id: 'docker-build-fail',
-    pattern: /(?:docker\s+build|Dockerfile|COPY\s+failed|ADD\s+failed|RUN\s+.*returned\s+a\s+non-zero)/i,
+    // Bare "docker build" or "Dockerfile" mentions (e.g. "see Dockerfile for
+    // details", "running docker build now") are extremely common in healthy
+    // logs and were matching with zero failure signal. Require an actual
+    // failure indicator alongside them.
+    pattern: /docker\s+build.*(?:error|fail|failed)|Dockerfile.*(?:error|invalid|syntax)|COPY\s+failed|ADD\s+failed|RUN\s+.*returned\s+a\s+non-zero/i,
     issue: 'Docker build failure',
     severity: 'high',
     category: 'docker',
@@ -86,7 +90,10 @@ const DEVOPS_RULES = [
   },
   {
     id: 'docker-oom',
-    pattern: /OOMKilled|out\s+of\s+memory|cannot\s+allocate\s+memory|memory\s+limit/i,
+    // "memory limit" on its own matches routine config statements like
+    // "memory limit set to 512Mi" with no problem at all — require the limit
+    // to actually have been hit.
+    pattern: /OOMKilled|out\s+of\s+memory|cannot\s+allocate\s+memory|memory\s+limit\s+(?:exceeded|reached|hit)/i,
     issue: 'Container out of memory (OOMKilled)',
     severity: 'critical',
     category: 'docker',
@@ -144,7 +151,10 @@ const DEVOPS_RULES = [
   },
   {
     id: 'k8s-resources',
-    pattern: /Insufficient\s+(?:cpu|memory)|(?:cpu|memory)\s+quota|resource\s+quota|LimitRange/i,
+    // Bare "resource quota" or "LimitRange" match routine object listings
+    // ("Created LimitRange my-limits") with no problem at all — require an
+    // actual exceeded/denied signal.
+    pattern: /Insufficient\s+(?:cpu|memory)|(?:cpu|memory)\s+quota\s+exceeded|resource\s+quota\s+exceeded|LimitRange.*(?:exceeded|denied|error)/i,
     issue: 'Kubernetes insufficient resources',
     severity: 'high',
     category: 'kubernetes',
@@ -164,7 +174,10 @@ const DEVOPS_RULES = [
   },
   {
     id: 'npm-install-fail',
-    pattern: /npm\s+ERR!|ERESOLVE|peer\s+dep|ENOENT.*package\.json|node-gyp|node_modules/i,
+    // Bare "node_modules" or "node-gyp" appear constantly in perfectly
+    // healthy logs (copying node_modules, running node-gyp rebuild, etc.) —
+    // require an actual failure indicator nearby.
+    pattern: /npm\s+ERR!|ERESOLVE|peer\s+dep|ENOENT.*package\.json|node-gyp.*(?:error|fail)|node_modules.*(?:missing|not\s+found|corrupt)/i,
     issue: 'npm install failure',
     severity: 'medium',
     category: 'ci-cd',
@@ -241,7 +254,10 @@ const DEVOPS_RULES = [
   },
   {
     id: 'tls-ssl-error',
-    pattern: /SSL|TLS|certificate\s+(?:expired|invalid|verify|error)|CERT_|UNABLE_TO_VERIFY|x509|handshake\s+failure/i,
+    // Bare "SSL"/"TLS" match constantly in healthy logs (any HTTPS request,
+    // "TLS 1.3 negotiated", nginx startup banners, etc.) — require an actual
+    // failure indicator next to them.
+    pattern: /SSL\s+(?:error|failed)|TLS\s+(?:error|failed)|certificate\s+(?:expired|invalid|verify|error)|CERT_|UNABLE_TO_VERIFY|x509|handshake\s+failure/i,
     issue: 'TLS/SSL certificate error',
     severity: 'high',
     category: 'networking',
@@ -260,7 +276,10 @@ const DEVOPS_RULES = [
   },
   {
     id: 'permission-denied',
-    pattern: /permission\s+denied|EACCES|access\s+denied|Operation\s+not\s+permitted|chmod|chown.*failed/i,
+    // Original pattern parsed as (chmod)|(chown.*failed) — bare "chmod" with
+    // no failure context (e.g. "running chmod 755 on startup") matched
+    // unconditionally. Both now require an actual failure indicator.
+    pattern: /permission\s+denied|EACCES|access\s+denied|Operation\s+not\s+permitted|(?:chmod|chown).*(?:failed|denied|error)/i,
     issue: 'Permission denied',
     severity: 'medium',
     category: 'system',
@@ -318,7 +337,10 @@ const DEVOPS_RULES = [
   },
   {
     id: 'nginx-config',
-    pattern: /nginx.*(?:error|failed|emerg)|upstream\s+timed?\s+out|502\s+Bad\s+Gateway|proxy_pass|worker_connections/i,
+    // Bare "proxy_pass"/"worker_connections" are just config directive names
+    // that show up in any nginx config dump, healthy or not — dropped, since
+    // the remaining alternatives already require real failure signals.
+    pattern: /nginx.*(?:error|failed|emerg)|upstream\s+timed?\s+out|502\s+Bad\s+Gateway/i,
     issue: 'Nginx configuration or upstream error',
     severity: 'high',
     category: 'networking',
@@ -338,7 +360,13 @@ const DEVOPS_RULES = [
   },
   {
     id: 'ci-pipeline-fail',
-    pattern: /pipeline\s+failed|build\s+failed|step.*failed|job.*failed|CI.*(?:error|fail)|GitHub\s+Actions|GitLab\s+CI/i,
+    // Two bugs here: "CI.*(?:error|fail)" had no word boundary, so it matched
+    // the substring "ci" inside completely unrelated words — "specific
+    // error", "efficiency failed", "capacity error" all matched. And bare
+    // "GitHub Actions"/"GitLab CI" matched even on a successful run mention
+    // ("Deployed via GitHub Actions successfully"). Both now require \bCI\b
+    // and an actual failure indicator.
+    pattern: /pipeline\s+failed|build\s+failed|step.*failed|job.*failed|\bCI\b.*(?:error|fail)|GitHub\s+Actions.*(?:fail|error)|GitLab\s+CI.*(?:fail|error)/i,
     issue: 'CI/CD pipeline failure',
     severity: 'high',
     category: 'ci-cd',
