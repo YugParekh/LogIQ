@@ -51,6 +51,15 @@ const SEV_STYLES = {
 };
 
 const METHOD_LABEL = { ai: 'AI', 'rule-engine': 'Rules', heuristic: 'Heuristic', rule: 'Rules' };
+// Previously rule-engine and heuristic results both rendered as the same
+// green pill, making a deterministic rule match visually indistinguishable
+// from a low-confidence generic fallback. Now each method gets its own color.
+const METHOD_STYLES = {
+  ai: 'text-accent bg-accent-light',
+  'rule-engine': 'text-green bg-green-light',
+  rule: 'text-green bg-green-light',
+  heuristic: 'text-amber bg-amber-light',
+};
 
 export default function HistoryPanel() {
   const history = useStore(s => s.history);
@@ -139,7 +148,7 @@ export default function HistoryPanel() {
                       {item.type === 'config-fix' ? item.configType || 'config' : 'log'}
                     </span>
                     <span className={`text-2xs font-medium px-2 py-0.5 rounded-full ${
-                      method === 'ai' ? 'text-accent bg-accent-light' : 'text-green bg-green-light'
+                      METHOD_STYLES[method] || 'text-ink-tertiary bg-surface-2'
                     }`}>
                       {methodLabel}
                     </span>
