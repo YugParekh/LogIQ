@@ -2,7 +2,7 @@
 
 An intelligent log analyzer and configuration fixer powered by a multi-agent AI pipeline. Paste your DevOps logs or broken configs, and get instant root cause analysis, severity assessment, and auto-generated fixes -- all inside a VS Code-inspired dark UI.
 
-![Screenshot Placeholder](docs/screenshot.png)
+
 
 ---
 
